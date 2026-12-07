@@ -346,6 +346,17 @@ def solve(inst, time_limit=120, verbose=False):
             hours[k, t] = back - val(S[k, t])
     res["routes"] = routes
     res["trip_hours"] = hours
+    # valores sin redondear, para exportar la solución (heurística, etapa 2)
+    res["split"] = {(m, pl): {p: val(q[m, pl, p]) for p in Pm[m]} for m in dem for pl in plans[m]}
+    detail = {}
+    for (k, t), r in routes.items():
+        stops = []
+        for loc, _, _ in r["stops"]:
+            loads = {l["id"]: {p: val(u[k, t, l["id"], p]) for p in Pm[l["m"]]}
+                     for l in leg_k[k] if l["loc"] == loc}
+            stops.append({"loc": loc, "arrival": val(A[k, t, loc]), "legs": loads})
+        detail[k, t] = {"start": val(S[k, t]), "stops": stops}
+    res["detail"] = detail
     res["driver"] = sum(hour_cost[k] * hrs for (k, _), hrs in hours.items())
     res["vehicles_per_client"] = {c: sum(1 for k in K if c in V[k] and val(zC[c, k]) > 0.5)
                                   for c in clients}

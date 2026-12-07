@@ -49,6 +49,9 @@ class Pieza:
 class Parada:
     ubicacion: str
     piezas: list = field(default_factory=list)
+    # hora de llegada; None = lo antes posible desde la parada anterior. Fijarla
+    # más tarde equivale a esperar antes de llegar (variable A del modelo).
+    llegada: float | None = None
 
     def carga(self) -> dict:
         tot = {}
@@ -61,7 +64,10 @@ class Parada:
         return sum(q for pz in self.piezas for q in pz.cantidad.values())
 
     def to_dict(self) -> dict:
-        return {"ubicacion": self.ubicacion, "piezas": [pz.to_dict() for pz in self.piezas]}
+        d = {"ubicacion": self.ubicacion, "piezas": [pz.to_dict() for pz in self.piezas]}
+        if self.llegada is not None:
+            d["llegada"] = self.llegada
+        return d
 
 
 @dataclass
@@ -171,7 +177,8 @@ class Solucion:
                    for m, planes in d.get("reparto", {}).items()}
         viajes = {
             k: [Viaje([Parada(st["ubicacion"],
-                              [Pieza(pz["tramo"], _limpia(pz["cantidad"])) for pz in st["piezas"]])
+                              [Pieza(pz["tramo"], _limpia(pz["cantidad"])) for pz in st["piezas"]],
+                              st.get("llegada"))
                        for st in v["paradas"]], v.get("salida"))
                 for v in lista]
             for k, lista in d.get("viajes", {}).items()
