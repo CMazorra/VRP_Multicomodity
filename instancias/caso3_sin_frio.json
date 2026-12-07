@@ -1,0 +1,29 @@
+{
+  "horizon": 168.0,
+  "coords": {
+    "G": [-20, 0],
+    "P_H": [0, 0],
+    "P_S": [860, 0],
+    "C1": [-10, 15],
+    "C2": [870, 12],
+    "C3": [850, -10]
+  },
+  "depots": ["G"],
+  "ports": ["P_H", "P_S"],
+  "products": ["seco", "frio"],
+  "shipments": {"e1": ["G", "C1", {"seco": 4}], "e2": ["G", "C2", {"seco": 6}], "e3": ["G", "C3", {"frio": 3}]},
+  "services": {"s1": {"a": "P_H", "b": "P_S", "e": 36, "l": 40, "r": 57, "cost": {"seco": 2.0, "frio": 6.0}}},
+  "vehicles": {
+    "G1": {"base": "G", "cap": {"seco": 20, "frio": 0}, "F": 100.0, "km": 0.5},
+    "S1": {"base": "P_S", "cap": {"seco": 20, "frio": 0}, "F": 80.0, "km": 0.5}
+  },
+  "max_trips": 2,
+  "B": 2,
+  "phi": 20.0,
+  "store": {"seco": 0.5, "frio": 0.5},
+  "handling": 1.0,
+  "port_service": 0.5,
+  "unload_rate": 0.0,
+  "driver_cost": 0.0,
+  "speed": 60.0
+}
