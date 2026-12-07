@@ -1,0 +1,317 @@
+% Generado por modelo/optimus/generar_apendice.py a partir de state_5_objective_modeled.json.
+% No editar a mano: es la salida de OptiMUS, sin correcciones.
+\paragraph{Objetivo.} Minimize the total cost, i.e., the sum of truck fixed costs, distance (per-km) costs, driver (per-hour) costs, service fares, storage costs, and split-penalty costs.
+
+{\raggedright\noindent\hangindent=1.5em $\min\;\allowbreak  \Bigg[ \sum_{k=1}^{\text{NumVehicles}} \bigl( \text{FixedCost}_{k}\,\allowbreak  \text{truckUsed}_{k} \;\allowbreak +\allowbreak \;\allowbreak  \text{distanceCost}_{k} \;\allowbreak +\allowbreak \;\allowbreak  \text{driverCost}_{k} \bigr) \;\allowbreak +\allowbreak \;\allowbreak  \sum_{m=1}^{\text{NumShipments}} \sum_{p=1}^{\text{NumProducts}} \sum_{s=1}^{\text{NumServices}} \text{ServiceDelivered}_{mps}\;\allowbreak  \text{ServiceFare}_{sp} \;\allowbreak +\allowbreak \;\allowbreak  \sum_{i=1}^{\text{NumLocations}} \text{splitPenaltyCost}_{i} \Bigg]$\par}
+
+\paragraph{Variables.}
+\begin{itemize}[leftmargin=1.5em,itemsep=0.1em]
+  \item \texttt{DirectDelivered} [NumShipments, NumProducts], continuous: Quantity of product p of shipment m that is delivered directly by trucks without using any scheduled service
+  \item \texttt{ServiceDelivered} [NumShipments, NumProducts, NumServices], continuous: Quantity of product p of shipment m that is transported using scheduled service s
+  \item \texttt{yOnTruck} [NumVehicles, NumShipments, NumProducts, Horizon], continuous: Amount (in product units) of product p from shipment m that is present on truck k at time t
+  \item \texttt{wOnTruckComp} [NumVehicles, NumCompartments, NumProducts, Horizon], continuous: Amount (in product units) of product p that is placed in compartment c of truck k at time t (aggregated over all shipments).
+  \item \texttt{uOnTruckComp} [NumVehicles, NumCompartments, NumProducts, Horizon], binary: Binary indicator that equals 1 if product p is present in compartment c of truck k at time t (i.e., the amount of product p in that compartment at that time is positive).
+  \item \texttt{visitsTruckLocation} [NumVehicles, NumLocations], binary: Binary indicator that equals 1 if truck k visits customer location i (either to pick-up or to deliver) at any time during the planning horizon
+  \item \texttt{extraTrucks} [NumLocations], integer: Number of trucks visiting location i beyond the first one (zero if at most one truck visits the location)
+  \item \texttt{splitPenaltyCost} [NumLocations], continuous: Monetary split-penalty cost incurred at location i
+  \item \texttt{routeStart} [NumVehicles], continuous: Start time of the route of truck k (earliest time at which truck k performs any activity).
+  \item \texttt{routeEnd} [NumVehicles], continuous: Finish time of the route of truck k (latest time at which truck k performs any activity).
+  \item \texttt{travel} [NumVehicles, NumLocations, NumLocations], binary: Binary indicator that equals 1 if truck k travels directly from location i to location j as two successive stops in its route.
+  \item \texttt{arrivalTime} [NumVehicles, NumLocations], continuous: Time at which truck k arrives at location i (defined only if the location is visited).
+  \item \texttt{routeLength} [NumVehicles], continuous: Total distance travelled by truck k (sum of distances of all travelled arcs).
+  \item \texttt{visit} [NumVehicles, NumLocations], binary: Binary indicator that equals 1 if truck k performs any operation (pickup, loading, unloading or delivery) at location i during the planning horizon.
+  \item \texttt{departTime} [NumVehicles, NumLocations], continuous: Time at which truck k departs from location i after completing the required service time.
+  \item \texttt{isPort} [NumLocations], binary: Parameter equal to 1 if location i is a port (i.e., appears as an origin or destination port of any scheduled service), otherwise 0.
+  \item \texttt{deliveredQty} [NumVehicles, NumLocations, NumProducts], continuous: Quantity of product p that truck k delivers to customer location i (final delivery).
+  \item \texttt{portVisitUsed} [NumVehicles, NumServices], binary: Indicates whether truck k visits the origin port of service s (and loads cargo for that service).
+  \item \texttt{loadStartTime} [NumVehicles, NumServices], continuous: Start time of loading cargo onto scheduled service s by truck k (the moment loading begins at the origin port of the service).
+  \item \texttt{destPortVisit} [NumVehicles, NumServices], binary: Binary indicator that equals 1 if truck k visits the destination port of service s (to pick up cargo that has been transported by that service).
+  \item \texttt{loadStartTimeDest} [NumVehicles, NumServices], continuous: Start time of the loading operation performed by truck k at the destination port of service s (i.e., the time when the truck begins to unload the cargo that arrived by the scheduled service).
+  \item \texttt{serviceCost} [NumShipments, NumProducts, NumServices], continuous: Monetary cost incurred for transporting product p of shipment m using scheduled service s
+  \item \texttt{truckUsed} [NumVehicles], binary: Indicates whether truck k is used (performs any activity) during the planning horizon
+  \item \texttt{driverCost} [NumVehicles], continuous: Driver cost incurred by truck k; equals the hourly driver cost multiplied by the total duration of the truck's route.
+  \item \texttt{distanceCost} [NumVehicles], continuous: Distance cost incurred by truck k; equal to the per-kilometre cost multiplied by the total kilometres driven by that truck.
+\end{itemize}
+
+\paragraph{Restricciones.}
+
+\noindent\textbf{(1)} For every shipment m and product p, the sum of the quantities delivered directly by trucks plus the quantities shipped via any scheduled service s must equal the total demand Demand[m][p].
+
+{\raggedright\noindent\hangindent=1.5em $\forall m \in \{1,\dots,NumShipments\},\allowbreak \ \forall p \in \{1,\dots,NumProducts\}:\allowbreak \;\allowbreak  DirectDelivered[m,\allowbreak p] +\allowbreak  \sum_{s=1}^{NumServices} ServiceDelivered[m,\allowbreak p,\allowbreak s] =\allowbreak  Demand[m,\allowbreak p]$\par}
+\medskip
+
+\noindent\textbf{(2)} All decision variables representing quantities of product p shipped (whether directly or via a service) must be non-negative.
+
+{\raggedright\noindent\hangindent=1.5em $\forall m\in\{1,\dots,NumShipments\},\allowbreak \forall p\in\{1,\dots,NumProducts\}:\allowbreak  DirectDelivered[m,\allowbreak p] \ge\allowbreak  0;\;\allowbreak  \forall m\in\{1,\dots,NumShipments\},\allowbreak \forall p\in\{1,\dots,NumProducts\},\allowbreak \forall s\in\{1,\dots,NumServices\}:\allowbreak  ServiceDelivered[m,\allowbreak p,\allowbreak s] \ge\allowbreak  0$\par}
+\medskip
+
+\noindent\textbf{(3)} For each truck k, at any moment the total weight of all products loaded on the truck cannot exceed VehicleMaxWeight[k].
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \ \forall t \in [0,\allowbreak \text{Horizon}]:\allowbreak \ \sum_{m=1}^{NumShipments}\sum_{p=1}^{NumProducts} UnitWeight[p]\;\allowbreak  y\_{k,m,p}(t) \le\allowbreak  VehicleMaxWeight[k]$\par}
+\medskip
+
+\noindent\textbf{(4)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak m,\allowbreak p,\allowbreak t:\allowbreak \ y\_{k,m,p}(t) \ge\allowbreak  0$\par}
+\medskip
+
+\noindent\textbf{(5)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak m,\allowbreak p:\allowbreak \ y\_{k,m,p}(t)=\allowbreak 0 \ \text{for all } t < \text{pickupTime}_{k,m}$\par}
+\medskip
+
+\noindent\textbf{(6)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak m,\allowbreak p:\allowbreak \ y\_{k,m,p}(t)=\allowbreak 0 \ \text{for all } t > \text{deliveryTime}_{k,m}$\par}
+\medskip
+
+\noindent\textbf{(7)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak m,\allowbreak p:\allowbreak \ y\_{k,m,p}(t) \le\allowbreak  DirectDelivered[m,\allowbreak p] \cdot \mathbf{1}_{\{\text{truck }k\text{ carries shipment }m\text{ directly}\}} +\allowbreak  \sum_{s=1}^{NumServices} ServiceDelivered[m,\allowbreak p,\allowbreak s]\cdot \mathbf{1}_{\{\text{truck }k\text{ carries shipment }m\text{ on service }s\}}$\par}
+\medskip
+
+\noindent\textbf{(8)} For each truck k and each of its compartments c, the total weight of the products placed in compartment c at any time cannot exceed CompWeightCap[k][c].
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\},\allowbreak \;\allowbreak \forall c\in\{1,\dots,NumCompartments\},\allowbreak \;\allowbreak \forall t\in\{1,\dots,Horizon\}:\allowbreak \;\allowbreak \sum_{p=1}^{NumProducts} UnitWeight[p]\,\allowbreak  wOnTruckComp[k][c][p][t] \le\allowbreak  CompWeightCap[k][c]$\par}
+\medskip
+
+\noindent\textbf{(9)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\},\allowbreak \;\allowbreak \forall p\in\{1,\dots,NumProducts\},\allowbreak \;\allowbreak \forall t\in\{1,\dots,Horizon\}:\allowbreak \;\allowbreak \sum_{c=1}^{NumCompartments} wOnTruckComp[k][c][p][t] =\allowbreak  \sum_{m=1}^{NumShipments} yOnTruck[k][m][p][t]$\par}
+\medskip
+
+\noindent\textbf{(10)} For each truck k and each compartment c, the total volume of the products placed in compartment c at any time cannot exceed CompVolumeCap[k][c].
+
+{\raggedright\noindent\hangindent=1.5em $\forall k=\allowbreak 1\dots\text{NumVehicles},\allowbreak \ \forall c=\allowbreak 1\dots\text{NumCompartments},\allowbreak \ \forall t\in\text{Time}:\allowbreak \ \sum_{p=1}^{\text{NumProducts}} \text{UnitVolume}_{p}\,\allowbreak  wOnTruckComp_{k,c,p,t}\ \le\allowbreak  \ \text{CompVolumeCap}_{k,c}$\par}
+\medskip
+
+\noindent\textbf{(11)} A product p may be assigned to compartment c of truck k only if the compartment type is allowed, i.e. ProductAllowedInType[p][CompType[k][c]] = 1.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \;\allowbreak  \forall c \in \{1,\dots,NumCompartments\},\allowbreak \;\allowbreak  \forall p \in \{1,\dots,NumProducts\},\allowbreak \;\allowbreak  \forall t \in [0,\allowbreak \,\allowbreak Horizon]:\allowbreak \;\allowbreak  wOnTruckComp_{k,c,p,t} \le\allowbreak  \frac{CompWeightCap_{k,c}}{UnitWeight_{p}} \;\allowbreak \cdot\;\allowbreak  ProductAllowedInType_{p,\,CompType_{k,c}}$\par}
+\medskip
+
+\noindent\textbf{(12)} If two different products p and q are loaded together in the same compartment c of a truck at the same time, then they must be compatible, i.e. ProductsCompatible[p][q] = 1.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\},\allowbreak \ \forall c\in\{1,\dots,NumCompartments\},\allowbreak \ \forall t\in\{0,\dots,Horizon\},\allowbreak \ \forall p,\allowbreak q\in\{1,\dots,NumProducts\},\allowbreak \ p\neq q:\allowbreak \;\allowbreak  uOnTruckComp_{k,c,p,t}+\allowbreak uOnTruckComp_{k,c,q,t}\le\allowbreak  1 \;\allowbreak \text{if } ProductsCompatible_{p,q}=\allowbreak 0$\par}
+\medskip
+
+\noindent\textbf{(13)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak c,\allowbreak p,\allowbreak t:\allowbreak \;\allowbreak  wOnTruckComp_{k,c,p,t}\le\allowbreak  M_{p}\,\allowbreak  uOnTruckComp_{k,c,p,t}$\par}
+\medskip
+
+\noindent\textbf{(14)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak c,\allowbreak p,\allowbreak q,\allowbreak t:\allowbreak \;\allowbreak  uOnTruckComp_{k,c,p,t}+\allowbreak uOnTruckComp_{k,c,q,t}\le\allowbreak  1 \quad\allowbreak \text{if } ProductsCompatible_{p,q}=\allowbreak 0$\par}
+\medskip
+
+\noindent\textbf{(15)} For each customer location i, the number of distinct trucks that visit i (either to pick up or to deliver) cannot exceed MaxVehiclesPerCustomer.
+
+{\raggedright\noindent\hangindent=1.5em $\forall i:\allowbreak \;\allowbreak \sum_{k=1}^{NumVehicles} \text{visitsTruckLocation}[k,\allowbreak i] \le\allowbreak  \text{MaxVehiclesPerCustomer}$\par}
+\medskip
+
+\noindent\textbf{(16)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak \sum_{\substack{m=1}^{NumShipments} \;\text{s.t.}\; ShipmentOrigin[m]=i} \sum_{p=1}^{NumProducts} \sum_{t=0}^{Horizon} yOnTruck[k,\allowbreak m,\allowbreak p,\allowbreak t] \le\allowbreak  M \;\allowbreak  visitsTruckLocation[k,\allowbreak i]$\par}
+\medskip
+
+\noindent\textbf{(17)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak \sum_{\substack{m=1}^{NumShipments} \;\text{s.t.}\; ShipmentDestination[m]=i} \sum_{p=1}^{NumProducts} \sum_{t=0}^{Horizon} yOnTruck[k,\allowbreak m,\allowbreak p,\allowbreak t] \le\allowbreak  M \;\allowbreak  visitsTruckLocation[k,\allowbreak i]$\par}
+\medskip
+
+\noindent\textbf{(18)} If more than one truck visits a customer location, each additional truck beyond the first incurs a penalty; the total split-penalty cost for location i must be at least (NumberOfVisitingTrucks[i] - 1) $\times$ SplitPenalty.
+
+{\raggedright\noindent\hangindent=1.5em $\forall i\in\{1,\dots,NumLocations\}:\allowbreak \;\allowbreak  splitPenaltyCost[i] \ge\allowbreak  SplitPenalty \bigl(\sum_{k=1}^{NumVehicles} visitsTruckLocation[k,\allowbreak i] - 1\bigr)$\par}
+\medskip
+
+\noindent\textbf{(19)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall i:\allowbreak \;\allowbreak  extraTrucks[i] \ge\allowbreak  \sum_{k=1}^{NumVehicles} visitsTruckLocation[k,\allowbreak i] - 1$\par}
+\medskip
+
+\noindent\textbf{(20)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall i:\allowbreak \;\allowbreak  extraTrucks[i] \ge\allowbreak  0$\par}
+\medskip
+
+\noindent\textbf{(21)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall i:\allowbreak \;\allowbreak  splitPenaltyCost[i] =\allowbreak  SplitPenalty \cdot extraTrucks[i]$\par}
+\medskip
+
+\noindent\textbf{(22)} The start time of a truck's route must be no earlier than VehicleAvailable[k] and the finish time of its last activity must be $\le$ Horizon.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\}:\allowbreak  \;\allowbreak  routeStart[k] \ge\allowbreak  VehicleAvailable[k] \;\allowbreak \text{ and }\;\allowbreak  routeEnd[k] \le\allowbreak  Horizon$\par}
+\medskip
+
+\noindent\textbf{(23)} Travel between any two successive visited locations i and j by truck k must consume at least TravelTime[i][j] hours, and the distance traveled adds Distance[i][j] km to the route length.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,\text{NumVehicles}\},\allowbreak \;\allowbreak  \forall i,\allowbreak j \in \{1,\dots,\text{NumLocations}\}:\allowbreak  \;\allowbreak  \text{arrivalTime}_{k,j} \ge\allowbreak  \text{arrivalTime}_{k,i} +\allowbreak  \text{TravelTime}_{i,j} - M\,\allowbreak (1-\text{travel}_{k,i,j}) \;\allowbreak \;\allowbreak \text{and}\;\allowbreak \;\allowbreak  \text{routeLength}_{k}=\allowbreak \sum_{i=1}^{\text{NumLocations}}\sum_{j=1}^{\text{NumLocations}} \text{Distance}_{i,j}\,\allowbreak \text{travel}_{k,i,j}$\par}
+\medskip
+
+\noindent\textbf{(24)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i,\allowbreak j:\allowbreak \;\allowbreak  \text{travel}_{k,i,j} \le\allowbreak  \text{visitsTruckLocation}_{k,i}$\par}
+\medskip
+
+\noindent\textbf{(25)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i,\allowbreak j:\allowbreak \;\allowbreak  \text{travel}_{k,i,j} \le\allowbreak  \text{visitsTruckLocation}_{k,j}$\par}
+\medskip
+
+\noindent\textbf{(26)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak  \text{arrivalTime}_{k,i} \ge\allowbreak  \text{VehicleAvailable}_{k} \;\allowbreak  - \;\allowbreak  M\,\allowbreak (1-\text{visitsTruckLocation}_{k,i})$\par}
+\medskip
+
+\noindent\textbf{(27)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k:\allowbreak \;\allowbreak  \text{routeEnd}_{k} \ge\allowbreak  \text{arrivalTime}_{k,i} \;\allowbreak \;\allowbreak \forall i$\par}
+\medskip
+
+\noindent\textbf{(28)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k:\allowbreak \;\allowbreak  \text{routeStart}_{k} \le\allowbreak  \text{arrivalTime}_{k,i} \;\allowbreak \;\allowbreak \forall i$\par}
+\medskip
+
+\noindent\textbf{(29)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k:\allowbreak \;\allowbreak  \text{routeLength}_{k} \ge\allowbreak  0$\par}
+\medskip
+
+\noindent\textbf{(30)} Whenever a truck performs an operation at a location, a service time is added: CustomerPickupTime for customer pickups, PortServiceTime for any port operation.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \;\allowbreak  \forall i \in \{1,\dots,NumLocations\}:\allowbreak \;\allowbreak  departTime_{k,i} =\allowbreak  arrivalTime_{k,i} +\allowbreak  \bigl((1-\text{isPort}_i)\,\allowbreak \text{CustomerPickupTime} +\allowbreak  \text{isPort}_i\,\allowbreak \text{PortServiceTime}\bigr)\,\allowbreak  visit_{k,i}$\par}
+\medskip
+
+\noindent\textbf{(31)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak  visit_{k,i} \ge\allowbreak  \sum_{j=1}^{NumLocations} travel_{k,i,j}$\par}
+\medskip
+
+\noindent\textbf{(32)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak  visit_{k,i} \ge\allowbreak  \sum_{j=1}^{NumLocations} travel_{k,j,i}$\par}
+\medskip
+
+\noindent\textbf{(33)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k:\allowbreak \;\allowbreak  \sum_{i=1}^{NumLocations} visit_{k,i} \le\allowbreak  1 \;\allowbreak \text{if}\;\allowbreak  routeStart_{k}=\allowbreak \text{Horizon}$\par}
+\medskip
+
+\noindent\textbf{(34)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak i:\allowbreak \;\allowbreak  departTime_{k,i} \le\allowbreak  Horizon \cdot visit_{k,i} +\allowbreak  (1-visit_{k,i})\,\allowbreak M$\par}
+\medskip
+
+\noindent\textbf{(35)} When a truck delivers product p to its final customer location, an unloading time of UnloadRate $\times$ quantity\_delivered(p) hours must be added.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\},\allowbreak \;\allowbreak \forall i\in\{1,\dots,NumLocations\}:\allowbreak \;\allowbreak  departTime_{k,i}\;\allowbreak \ge\allowbreak \;\allowbreak  arrivalTime_{k,i}\;\allowbreak +\allowbreak \;\allowbreak  UnloadRate\;\allowbreak \sum_{p=1}^{NumProducts} deliveredQty_{k,i,p}$\par}
+\medskip
+
+\noindent\textbf{(36)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall i\in\{1,\dots,NumLocations\},\allowbreak \;\allowbreak \forall p\in\{1,\dots,NumProducts\}:\allowbreak \;\allowbreak  \sum_{k=1}^{NumVehicles} deliveredQty_{k,i,p}\;\allowbreak =\allowbreak \;\allowbreak \sum_{m:\;ShipmentDestination[m]=i}\Bigl( DirectDelivered_{m,p}\;\allowbreak +\allowbreak \;\allowbreak \sum_{s=1}^{NumServices} ServiceDelivered_{m,p,s}\Bigr)$\par}
+\medskip
+
+\noindent\textbf{(37)} If a truck delivers cargo to the origin port of service s, it must arrive at that port no later than the loading close time LoadClose[s].
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \;\allowbreak  \forall s \in \{1,\dots,NumServices\}:\allowbreak \;\allowbreak  arrivalTime_{k,\,ServiceOriginPort_{s}} \leq LoadClose_{s} +\allowbreak  Horizon \cdot (1 - portVisitUsed_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(38)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  portVisitUsed_{k,s} \leq visitsTruckLocation_{k,\,ServiceOriginPort_{s}}$\par}
+\medskip
+
+\noindent\textbf{(39)} Loading onto service s may only occur during the loading window [LoadOpen[s], LoadClose[s]]; if a truck arrives earlier it may wait but cannot start loading after LoadClose[s].
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\},\allowbreak \;\allowbreak \forall s\in\{1,\dots,NumServices\}:\allowbreak \;\allowbreak \;\allowbreak \text{portVisitUsed}_{k,s}=\allowbreak 1 \;\allowbreak \Rightarrow\allowbreak \;\allowbreak  LoadOpen_{s}\le\allowbreak  loadStartTime_{k,s}\le\allowbreak  LoadClose_{s} \;\allowbreak \land\allowbreak \;\allowbreak  loadStartTime_{k,s}\ge\allowbreak  arrivalTime_{k,\,ServiceOriginPort_{s}} \;\allowbreak \land\allowbreak \;\allowbreak  departTime_{k,\,ServiceOriginPort_{s}} =\allowbreak  loadStartTime_{k,s}+\allowbreak PortServiceTime$\par}
+\medskip
+
+\noindent\textbf{(40)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  loadStartTime_{k,s} \ge\allowbreak  arrivalTime_{k,\,ServiceOriginPort_{s}} - M\,\allowbreak (1-\text{portVisitUsed}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(41)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  loadStartTime_{k,s} \ge\allowbreak  LoadOpen_{s} - M\,\allowbreak (1-\text{portVisitUsed}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(42)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  loadStartTime_{k,s} \le\allowbreak  LoadClose_{s} +\allowbreak  M\,\allowbreak (1-\text{portVisitUsed}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(43)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  departTime_{k,\,ServiceOriginPort_{s}} \le\allowbreak  loadStartTime_{k,s}+\allowbreak PortServiceTime +\allowbreak  M\,\allowbreak (1-\text{portVisitUsed}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(44)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \;\allowbreak  departTime_{k,\,ServiceOriginPort_{s}} \ge\allowbreak  loadStartTime_{k,s}+\allowbreak PortServiceTime - M\,\allowbreak (1-\text{portVisitUsed}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(45)} Cargo placed on service s becomes available for pickup at the destination port only after time ServiceArrival[s] + HandlingTime.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \ \forall s \in \{1,\dots,NumServices\}:\allowbreak \ \text{arrivalTime}_{k,\,\text{ServiceDestPort}_s} \ge\allowbreak  \text{ServiceArrival}_s +\allowbreak  \text{HandlingTime} - M\,\allowbreak (1-\text{destPortVisit}_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(46)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak s:\allowbreak \ \text{destPortVisit}_{k,s} \le\allowbreak  \text{visit}_{k,\,\text{ServiceDestPort}_s}$\par}
+\medskip
+
+\noindent\textbf{(47)} A truck that picks up cargo from the destination port of service s cannot start its loading operation before the availability time ServiceArrival[s] + HandlingTime.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\},\allowbreak \;\allowbreak \forall s \in \{1,\dots,NumServices\}:\allowbreak \;\allowbreak  destPortVisit_{k,s}=\allowbreak 1 \;\allowbreak \Rightarrow\allowbreak \;\allowbreak  loadStartTimeDest_{k,s} \ge\allowbreak  ServiceArrival_{s}+\allowbreak HandlingTime$\par}
+\medskip
+
+\noindent\textbf{(48)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak  s:\allowbreak \;\allowbreak  loadStartTimeDest_{k,s} \ge\allowbreak  arrivalTime_{k, ServiceDestPort_{s}} - Horizon\,\allowbreak (1- destPortVisit_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(49)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak  s:\allowbreak \;\allowbreak  loadStartTimeDest_{k,s} \ge\allowbreak  ServiceArrival_{s}+\allowbreak HandlingTime - Horizon\,\allowbreak (1- destPortVisit_{k,s})$\par}
+\medskip
+
+\noindent\textbf{(50)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak  s:\allowbreak \;\allowbreak  loadStartTimeDest_{k,s} \le\allowbreak  Horizon$\par}
+\medskip
+
+\noindent\textbf{(51)} For each shipment portion that is routed through a service s, the quantity assigned to that service is charged at ServiceFare[s][p] per unit of product p.
+
+{\raggedright\noindent\hangindent=1.5em $\forall m \in \{1,\dots,NumShipments\},\allowbreak  \forall p \in \{1,\dots,NumProducts\},\allowbreak  \forall s \in \{1,\dots,NumServices\}:\allowbreak  \;\allowbreak  serviceCost[m,\allowbreak p,\allowbreak s] =\allowbreak  ServiceFare[s][p] \times ServiceDelivered[m,\allowbreak p,\allowbreak s]$\par}
+\medskip
+
+\noindent\textbf{(52)} If a truck is used (i.e., performs any activity), its fixed cost FixedCost[k] is incurred; otherwise no fixed cost is charged.
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\}:\allowbreak  \;\allowbreak  \text{FixedCost}[k] \cdot \text{truckUsed}[k]$\par}
+\medskip
+
+\noindent\textbf{(53)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k,\allowbreak \;\allowbreak  \forall i:\allowbreak \;\allowbreak  \text{truckUsed}[k] \ge\allowbreak  \text{visit}[k,\allowbreak i]$\par}
+\medskip
+
+\noindent\textbf{(54)} \emph{auxiliary constraint}
+
+{\raggedright\noindent\hangindent=1.5em $\forall k:\allowbreak \;\allowbreak  \text{truckUsed}[k] \le\allowbreak  \sum_{i=1}^{NumLocations} \text{visit}[k,\allowbreak i]$\par}
+\medskip
+
+\noindent\textbf{(55)} The total driver cost for a used truck k equals CostPerHour[k] multiplied by the total route duration (including travel, service, waiting, and loading/unloading times).
+
+{\raggedright\noindent\hangindent=1.5em $\forall k\in\{1,\dots,NumVehicles\}:\allowbreak \;\allowbreak  driverCost[k] =\allowbreak  CostPerHour[k]\,\allowbreak \bigl(routeEnd[k] - routeStart[k]\bigr)$\par}
+\medskip
+
+\noindent\textbf{(56)} The total distance cost for a used truck k equals CostPerKm[k] multiplied by the total kilometres driven (including empty travel to the first pick-up).
+
+{\raggedright\noindent\hangindent=1.5em $\forall k \in \{1,\dots,NumVehicles\}:\allowbreak  \;\allowbreak  distanceCost[k] =\allowbreak  CostPerKm[k] \times routeLength[k]$\par}
+\medskip
+

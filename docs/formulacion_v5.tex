@@ -1,0 +1,510 @@
+% Formulación formal de la variante multicommodity, versión simplificada (v5).
+% Compilar con pdfLaTeX + Biber (requiere referencias.bib y optimus_formulacion.tex en la misma carpeta).
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{csquotes}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[
+  backend=biber,
+  style=authoryear-comp,
+  maxcitenames=2,
+  maxbibnames=99,
+  uniquelist=minyear,
+  uniquename=false,
+  giveninits=true,
+  dashed=false,
+  isbn=false
+]{biblatex}
+\addbibresource{referencias.bib}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!50!black]{hyperref}
+\allowdisplaybreaks
+\setlist{itemsep=0.25em}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\loc}{\operatorname{loc}}
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+
+\title{Formulación matemática de la variante multicommodity}
+\author{Carlos Mazorra Matos}
+\date{22 de noviembre de 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Cambios de esta versión}
+
+La tutora consideró que la versión anterior era demasiado complicada y tenía más variables de las necesarias. Indicó tres simplificaciones, que esta versión aplica:
+\begin{itemize}
+  \item \textbf{Depósitos regionales.} Cada región tiene un depósito común del que salen todas sus demandas hacia clientes finales. Ya no hay recogidas en clientes.
+  \item \textbf{Flotas con base fija.} La flota de cada depósito sale y vuelve al depósito. Cada puerto de destino tiene su propia flota, que sale del puerto y vuelve a él. Desaparecen las rutas abiertas y la ubicación inicial propia de cada vehículo.
+  \item \textbf{Productos agregados por clase.} Los productos son las clases de compartimento: por ejemplo, el pollo y el cerdo se tratan juntos como congelados. Cada vehículo tiene una capacidad por clase.
+\end{itemize}
+Como consecuencia desaparecen la carga a bordo parada a parada y su balance, la asignación de cantidades a compartimentos, las incompatibilidades entre productos, la precedencia entre recogida y entrega, y la variante con cota por producto. Se conservan los varios viajes por vehículo, ahora como viajes sucesivos que salen y vuelven a la base.
+
+\section{Alcance y decisiones de modelado}
+\label{sec:alcance}
+
+Se estudia la variante multicommodity de un problema de ruteo con flota heterogénea y demandas de varias clases de producto. Parte del recorrido de una demanda puede hacerse en \emph{servicios}: salidas de barco, tren o avión operadas por terceros, con horario fijo (definición~\ref{def:servicio}). No se consideran ventanas de tiempo de los clientes; las únicas ventanas temporales son las de carga de los servicios.
+
+\begin{description}
+  \item[Depósitos y demandas.] Cada región tiene un depósito común. Cada demanda sale del depósito de su región y va a un cliente final. Por ejemplo, una demanda puede salir del depósito de Pinar del Río, ir por carretera al puerto de La Habana, viajar en un servicio y llegar a un cliente desde el puerto de destino.
+  \item[Flota del depósito.] Sus vehículos salen del depósito y vuelven a él. En un mismo viaje pueden entregar directamente a varios clientes por carretera y llevar carga al puerto de origen de un servicio.
+  \item[Flota del puerto de destino.] Cada puerto en el que termina un servicio tiene su propia flota. Sus vehículos salen del puerto cuando la carga que llevan ya está disponible, entregan a varios clientes y vuelven al puerto.
+  \item[Varios viajes por vehículo.] Un vehículo puede hacer varios viajes sucesivos dentro del horizonte: vuelve a su base, recarga y sale de nuevo. El costo fijo se paga una sola vez.
+  \item[Productos.] Los productos son las clases de compartimento, por ejemplo seco y congelado. Cada vehículo tiene una capacidad por clase, que es cero si no tiene compartimento de esa clase. No se distinguen productos dentro de una clase ni incompatibilidades entre ellos.
+  \item[Costos de la flota propia.] Usar un vehículo tiene un costo fijo, que se paga una vez; un costo por kilómetro recorrido (combustible y desgaste); y un costo por hora de viaje, que representa el pago al chofer. Las horas de un viaje se cuentan desde que sale de la base hasta que vuelve, e incluyen desplazamientos, descargas y esperas. El tiempo que el vehículo pasa en su base entre viajes no se paga.
+  \item[Demanda dividida.] La demanda de un cliente puede repartirse entre varios vehículos, pero se busca concentrarla en uno. Se limita el número de vehículos distintos por cliente mediante $B$ y se penaliza cada vehículo adicional con $\varphi$.
+  \item[Servicios.] Cada salida es un servicio distinto, con fecha y hora específicas, apertura y cierre de carga, hora de llegada conocida y tarifa por unidad transportada. Por indicación de la tutora, los servicios tienen capacidad suficiente para cualquier carga: basta con entregarla a tiempo. Una demanda puede encadenar cualquier secuencia factible de servicios, siempre que termine en un puerto con flota propia.
+  \item[Almacenaje.] Se paga por unidad y por noche, en tres lugares: en el puerto de origen, por las noches desde la llegada del camión hasta la apertura de carga del servicio; en los puertos intermedios, entre dos servicios encadenados; y en el puerto de destino, desde que la carga queda disponible hasta que sale el viaje que la recoge.
+  \item[Período de planificación.] Todas las operaciones se programan en tiempo continuo dentro de un horizonte de una semana (168 horas), sin jornada laboral diaria.
+  \item[Tiempos de servicio.] La descarga en un cliente es proporcional a la cantidad entregada. La descarga del camión en el puerto de origen tiene un tiempo fijo y debe terminar antes del cierre de carga del servicio. El tiempo de carga en la base no se modela por separado.
+\end{description}
+
+\section{Obtención del modelo}
+\label{sec:obtencion}
+
+El modelo no procede de un único artículo ni de una única consulta a una herramienta de inteligencia artificial. Se construyó por pasos, y en cada uno se distingue qué viene de la bibliografía, qué decidieron el autor y la tutora, y qué hizo la herramienta.
+
+\paragraph{Base bibliográfica.}
+La formulación no transcribe un modelo publicado. Tres trabajos aportan la estructura:
+\begin{itemize}
+  \item \textcite{ayar2012intermodal} estudian envíos que van directos por carretera o combinan camión y servicios programados con ventana de carga, y cobran el almacenaje de la carga que espera. De ahí proceden los servicios con apertura y cierre de carga, la alternativa entre envío directo y envío por servicios, y el costo de almacenaje. Ese trabajo supone camiones alquilados sin límite, por lo que no rutea una flota.
+  \item \textcite{ostermeier2021multi} revisan los problemas de ruteo con vehículos de varios compartimentos. De ahí procede la capacidad del vehículo por clase de producto.
+  \item \textcite{bazelmans2026vehicle} rutean una flota propia cuyas rutas deben sincronizarse con tramos troncales con horario. De ahí procede la idea de acoplar las rutas de cada lado del servicio con sus horarios.
+\end{itemize}
+Otros trabajos respaldan decisiones concretas, aunque no aportan ecuaciones:
+\begin{itemize}
+  \item \textcite{sluijk2023two} revisan los problemas de ruteo de dos escalones, en los que la mercancía pasa por instalaciones intermedias y cada escalón usa vehículos distintos. La estructura de esta versión, con una flota en el depósito y otra en el puerto de destino, pertenece a esa familia.
+  \item \textcite{gu2024vehicle} muestran que tratar los productos por separado es necesario cuando sus características imponen restricciones propias; en esta versión se aplica a las clases de compartimento. El mismo trabajo registra el uso de varios viajes por vehículo cuando la capacidad o la flota son limitadas.
+  \item \textcite{fermincueto2021solution} estudian el ruteo con varios viajes por vehículo, que el modelo conserva.
+  \item \textcite{zhang2022preference} y \textcite{ghilas2016adaptive} incluyen en el objetivo un costo por tiempo de operación o de espera, precedente del costo del chofer por hora de viaje.
+  \item \textcite{koc2016thirty} aportan la terminología y la clasificación de los problemas con flota heterogénea.
+\end{itemize}
+No se atribuye a una fuente única la combinación de estos elementos, ni la cota de división por cliente, el cobro del almacenaje por medianoches en los tres tipos de puerto, ni la estructura completa de costos.
+
+\paragraph{Decisiones propias.}
+La tabla~\ref{tab:procedencia} resume la procedencia de cada elemento.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}P{8.2cm}P{7.2cm}@{}}
+\toprule
+Elemento del modelo & Procedencia \\
+\midrule
+Servicios con ventana de carga y hora de llegada; envío directo o por servicios & \textcite{ayar2012intermodal} \\
+Almacenaje en puertos & \textcite{ayar2012intermodal}; el cobro por noches y su extensión a los puertos intermedios y de destino son decisiones propias \\
+Capacidad del vehículo por clase de producto & \textcite{ostermeier2021multi}; la agregación de productos en clases fue indicada por la tutora \\
+Depósitos regionales y flota propia en cada puerto de destino & indicados por la tutora; estructura de dos escalones \parencite{sluijk2023two} \\
+Rutas de cada lado del servicio sincronizadas con sus horarios & idea de \textcite{bazelmans2026vehicle}; formulación propia \\
+Varios viajes por vehículo & \textcite{fermincueto2021solution}, \textcite{gu2024vehicle}; formulación propia \\
+Demanda dividida con cota $B$ por cliente y penalización $\varphi$ & propia, acordada con la tutora \\
+Planes sin cota en el número de servicios encadenados & propia, sugerida por la tutora \\
+Descarga proporcional a la cantidad entregada & propia, sugerida por la tutora \\
+Costo del chofer por hora de viaje & sugerido por la tutora; precedentes en \textcite{zhang2022preference} y \textcite{ghilas2016adaptive} \\
+Horizonte semanal en tiempo continuo, sin jornada diaria & propia \\
+\bottomrule
+\end{tabular}
+\caption{Procedencia de los elementos del modelo.}
+\label{tab:procedencia}
+\end{table}
+
+\paragraph{Uso de inteligencia artificial.}
+La formalización matemática, este documento y el script de prueba se elaboraron con asistencia de dos herramientas: Claude Code \parencite{claudecode2026} y ChatGPT \parencite{chatgpt2026}. El proceso fue conversacional. El autor describía el problema y las decisiones tomadas, la herramienta proponía la formulación y el código de prueba, y cada versión se comprobaba con casos pequeños cuyo resultado puede calcularse a mano (sección~\ref{sec:prueba}). El apéndice~\ref{sec:prompts} recoge la instrucción inicial y las instrucciones posteriores que cambiaron el modelo.
+
+\section{Formulación matemática}
+\label{sec:modelo}
+
+El modelo de esta sección define el problema con precisión y sirve como referencia exacta para validar la heurística en instancias pequeñas. No se pretende resolverlo directamente en instancias reales: el número de planes crece de forma exponencial con el de servicios, y las variables de ruteo crecen con el número de clientes, vehículos y viajes.
+
+\subsection{Definiciones}
+
+El tiempo se mide en horas desde el inicio del período de planificación, de duración $t^{\mathrm{hor}}$. Sea $L$ el conjunto finito de ubicaciones físicas. Dentro de $L$ se distinguen los depósitos regionales $D$, los puertos $L^P$ y los clientes $H$, que son las ubicaciones destino de al menos una demanda. Sea $L^F\subseteq L^P$ el conjunto de puertos con flota propia. Para cada par de ubicaciones distintas se conocen la distancia por carretera y el tiempo de viaje, que es positivo. Sea $P$ el conjunto de clases de producto.
+
+\begin{definicion}[Servicio]
+\label{def:servicio}
+Un \emph{servicio} es una tupla
+\[
+s=\bigl(a_s,\,b_s,\,t_s^{\mathrm{open}},\,t_s^{\mathrm{close}},\,t_s^{\mathrm{arr}},\,(f_{sp})_{p\in P}\bigr),
+\]
+donde $a_s,b_s\in L^P$, con $a_s\neq b_s$, son el puerto de origen y el puerto de destino; $t_s^{\mathrm{open}}\leq t_s^{\mathrm{close}}<t_s^{\mathrm{arr}}$ son la apertura de carga, el cierre de carga y la llegada al puerto de destino; y $f_{sp}\geq0$ es la tarifa por unidad de la clase $p$. Toda carga cuya descarga del camión en $a_s$ termina no después de $t_s^{\mathrm{close}}$ queda disponible en $b_s$ en el instante $t_s^{\mathrm{arr}}+\eta$, donde $\eta\geq0$ es el tiempo que tarda el operador del servicio en dejarla disponible. Todos los componentes de $s$ son datos. El conjunto de servicios se denota por $S$.
+\end{definicion}
+
+Dos salidas del mismo barco o tren en fechas distintas son dos servicios distintos.
+
+\begin{definicion}[Demanda]
+Una \emph{demanda} $m\in M$ es una tupla $\bigl(o_m,\delta_m,(d_{mp})_{p\in P}\bigr)$, donde $o_m\in D$ es el depósito de su región, $\delta_m\in H$ es el cliente final y $d_{mp}\geq0$ es la cantidad de la clase $p$.
+\end{definicion}
+
+\begin{definicion}[Plan]
+Un \emph{plan} de la demanda $m$ es una secuencia finita de servicios $\pi=(s_1,\ldots,s_n)$, sin servicios repetidos, tal que $b_{s_i}=a_{s_{i+1}}$ y $t^{\mathrm{arr}}_{s_i}+\eta\leq t^{\mathrm{close}}_{s_{i+1}}$ para $i=1,\ldots,n-1$, y $b_{s_n}\in L^F$. El plan vacío ($n=0$) representa la entrega directa por carretera desde el depósito. El conjunto de planes de $m$ se denota por $\Pi_m$.
+\end{definicion}
+
+\begin{definicion}[Tramo terrestre]
+Un \emph{tramo terrestre} $\tau$ es un traslado por carretera de parte de una demanda, desde una base $b(\tau)$ hasta una ubicación $\loc(\tau)$. El plan vacío de la demanda $m$ define un tramo \emph{directo}, de $o_m$ a $\delta_m$. Un plan $\pi=(s_1,\ldots,s_n)$ con $n\geq1$ define un \emph{primer tramo}, de $o_m$ a $a_{s_1}$, y un \emph{último tramo}, de $b_{s_n}$ a $\delta_m$. El servicio asociado a un primer tramo es $s(\tau)=s_1$, y el asociado a un último tramo es $s(\tau)=s_n$.
+\end{definicion}
+
+\begin{definicion}[Vehículo y viaje]
+Un \emph{vehículo} $k\in K$ tiene una base $b_k\in D\cup L^F$, una capacidad $Q_{kp}\geq0$ por clase, un costo fijo $F_k$, un costo por kilómetro $\gamma_k$, un costo por hora de viaje $\omega_k$, una hora de disponibilidad $\alpha_k$ y una hora límite de regreso $\rho_k$. Un \emph{viaje} es un recorrido cerrado que sale de $b_k$, visita una o más ubicaciones y vuelve a $b_k$. Cada vehículo puede hacer hasta $\bar\Theta$ viajes sucesivos.
+\end{definicion}
+
+Se denota por $T_m^\pi$ el conjunto de tramos de la demanda $m$ asociados al plan $\pi$, y por $T^D$, $T^1$ y $T^2$ los tramos directos, primeros y últimos. Cada tramo lo hace la flota de su base: el vehículo $k$ puede hacer los tramos $T_k=\{\tau:b(\tau)=b_k\}$ y visita las ubicaciones $V_k=\{\loc(\tau):\tau\in T_k\}$. Los nodos de sus viajes son $N_k=\{b_k\}\cup V_k$. Para un vehículo de un depósito, $V_k$ contiene clientes y puertos de origen; para uno de un puerto, solo clientes. Los viajes se indexan con $\theta\in\Theta=\{1,\ldots,\bar\Theta\}$. Varias demandas con el mismo cliente o el mismo puerto de origen se atienden en una misma parada del viaje.
+
+La enumeración completa de $\Pi_m$ es una representación exacta, pero su tamaño puede crecer exponencialmente con el número de servicios. Para instancias grandes, los planes deberán generarse mediante preprocesamiento selectivo u otro procedimiento dinámico.
+
+\subsection{Conjuntos y parámetros}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lP{11.4cm}@{}}
+\toprule
+Símbolo & Significado\\
+\midrule
+$L,D,L^P,L^F,H$ & ubicaciones, depósitos, puertos, puertos con flota y clientes\\
+$K,P,M,S$ & vehículos, clases de producto, demandas y servicios\\
+$\Pi_m$ & planes de la demanda $m$; $\pi$ denota uno de ellos\\
+$T,T^D,T^1,T^2,T_m^\pi$ & tramos totales, directos, primeros, últimos y asociados al plan $\pi$ de la demanda $m$\\
+$b(\tau),\loc(\tau),s(\tau)$ & base, ubicación de entrega y servicio asociado del tramo $\tau$\\
+$T_k,V_k,N_k$ & tramos que puede hacer el vehículo $k$, ubicaciones que visita y nodos de sus viajes\\
+$\Theta$ & índices de viaje, $\{1,\ldots,\bar\Theta\}$\\
+$o_m,\delta_m,d_{mp}$ & depósito, cliente y cantidad de la clase $p$ de la demanda $m$\\
+$a_s,b_s$ & puerto de origen y de destino del servicio $s$\\
+$t_s^{\mathrm{open}},t_s^{\mathrm{close}},t_s^{\mathrm{arr}},f_{sp}$ & apertura y cierre de carga, llegada y tarifa por unidad de la clase $p$ del servicio $s$\\
+$b_k,Q_{kp}$ & base del vehículo $k$ y su capacidad para la clase $p$\\
+$F_k,\gamma_k,\omega_k$ & costo fijo, costo por kilómetro y costo por hora de viaje del vehículo $k$\\
+$\alpha_k,\rho_k$ & hora de disponibilidad y hora límite de regreso del vehículo $k$; por defecto, $0$ y $t^{\mathrm{hor}}$\\
+$\dist_{ij},t_{ij}$ & distancia y tiempo de viaje entre las ubicaciones $i$ y $j$, con $t_{ij}>0$ si $i\neq j$\\
+$\beta$ & tiempo de descarga por unidad entregada en un cliente\\
+$\bar\sigma$ & tiempo fijo de descarga del camión en el puerto de origen\\
+$\eta$ & tiempo del operador del servicio para dejar disponible la carga tras la llegada\\
+$\lambda_p$ & costo de almacenaje por unidad y noche de la clase $p$\\
+$B,\varphi$ & cota de vehículos por cliente y penalización por vehículo adicional\\
+$t^{\mathrm{hor}}$ & duración del período de planificación en horas; inicialmente 168\\
+$\mathcal G$ & días del horizonte, $\{0,\ldots,\lceil t^{\mathrm{hor}}/24\rceil-1\}$\\
+$\Omega$ & constante suficientemente grande para las restricciones condicionales de tiempo\\
+$\bar\Psi$ & cota superior de $\sum_p\lambda_p u_{k\theta\tau p}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Datos derivados.}
+Sean $\zeta_s=\lfloor t_s^{\mathrm{open}}/24\rfloor$ el día de apertura de carga del servicio $s$ y $\zeta^{\mathrm{lib}}_s=\lfloor(t_s^{\mathrm{arr}}+\eta)/24\rfloor$ el día en que su carga queda disponible en el puerto de destino. El costo por unidad de la clase $p$ asociado al plan $\pi=(s_1,\ldots,s_n)$ reúne las tarifas de sus servicios y el almacenaje en los puertos intermedios:
+\[
+\kappa_{\pi p}=\sum_{i=1}^{n}f_{s_ip}+\lambda_p\sum_{i=1}^{n-1}\max\bigl\{0,\zeta_{s_{i+1}}-\zeta^{\mathrm{lib}}_{s_i}\bigr\}.
+\]
+Si un primer tramo $\tau$ llega al puerto el día $g$, cada unidad paga $c_{\tau g}=\max\{0,\zeta_{s(\tau)}-g\}$ noches. Si el viaje que recoge un último tramo $\tau$ sale el día $g$, cada unidad paga $c_{\tau g}=\max\{0,g-\zeta^{\mathrm{lib}}_{s(\tau)}\}$ noches. Se adopta el supuesto comercial de que en el puerto de origen el almacenaje se cobra hasta la apertura de carga, no hasta la salida efectiva.
+
+\paragraph{Tiempo de servicio.}
+El tiempo que el viaje $(k,\theta)$ pasa en la ubicación $i\in V_k$ es
+\[
+\sigma_{ik\theta}=
+\begin{cases}
+\displaystyle\beta\sum_{\tau\in T_k:\loc(\tau)=i}\ \sum_{p\in P}u_{k\theta\tau p}, & \text{si } i\in H,\\[0.8em]
+\bar\sigma, & \text{si } i\in L^P.
+\end{cases}
+\]
+
+\subsection{Variables de decisión}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lllP{8.4cm}@{}}
+\toprule
+Variable & Dominio & & Significado\\
+\midrule
+$q_{m\pi p}$ & $\geq0$ && cantidad de la clase $p$ de la demanda $m$ que sigue el plan $\pi$\\
+$u_{k\theta\tau p}$ & $\geq0$ && cantidad de la clase $p$ del tramo $\tau$ que lleva el viaje $\theta$ del vehículo $k$\\
+$v_{k\theta\tau}$ & $\{0,1\}$ && indica si el viaje $(k,\theta)$ lleva parte del tramo $\tau$\\
+$e_{k\theta}$ & $\{0,1\}$ && indica si el vehículo $k$ hace su viaje $\theta$\\
+$y_{ik\theta}$ & $\{0,1\}$ && indica si el viaje $(k,\theta)$ visita la ubicación $i\in V_k$\\
+$x_{ijk\theta}$ & $\{0,1\}$ && indica si el viaje $(k,\theta)$ va de $i$ a $j$, con $i,j\in N_k$\\
+$S_{k\theta},R_{k\theta}$ & $[0,t^{\mathrm{hor}}]$ && hora de salida de la base y de regreso a ella del viaje $(k,\theta)$\\
+$A_{ik\theta}$ & $[0,t^{\mathrm{hor}}]$ && hora de llegada del viaje $(k,\theta)$ a la ubicación $i\in V_k$\\
+$z^C_{hk}$ & $\{0,1\}$ && indica si el vehículo $k$ entrega al cliente $h$ en alguno de sus viajes\\
+$z^O_{ik\theta g}$ & $\{0,1\}$ && indica que el viaje $(k,\theta)$ llega al puerto de origen $i$ el día $g$\\
+$z^S_{k\theta g}$ & $\{0,1\}$ && indica que el viaje $(k,\theta)$ de una flota de puerto sale el día $g$\\
+$\psi_{k\theta\tau g}$ & $\geq0$ && cantidad del tramo $\tau$ en el viaje $(k,\theta)$, ponderada por su tarifa de almacenaje y asignada al día $g$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Función objetivo}
+
+\begin{multline}
+\min Z=
+\underbrace{\sum_k F_k e_{k1}}_{\text{costo fijo}}
++\underbrace{\sum_k\sum_\theta\sum_{i,j\in N_k}\gamma_k\dist_{ij}x_{ijk\theta}}_{\text{costo por kilómetro}}
++\underbrace{\sum_k\sum_\theta\omega_k\bigl(R_{k\theta}-S_{k\theta}\bigr)}_{\text{chofer}}\\
++\underbrace{\sum_m\sum_{\pi\in\Pi_m}\sum_p\kappa_{\pi p}q_{m\pi p}}_{\text{servicios y almacenaje intermedio}}
++\underbrace{\sum_k\sum_\theta\sum_{\tau\in T_k\cap(T^1\cup T^2)}\sum_{g\in\mathcal G}c_{\tau g}\,\psi_{k\theta\tau g}}_{\text{almacenaje en origen y destino}}
++\underbrace{\varphi\sum_{h\in H}\Bigl(\sum_k z^C_{hk}-1\Bigr)}_{\text{división por cliente}}.
+\label{eq:objetivo}
+\end{multline}
+Todo cliente recibe al menos una entrega, de modo que cada término $\sum_kz^C_{hk}-1$ es no negativo y cuenta solo los vehículos adicionales.
+
+\subsection{Restricciones}
+
+\paragraph{Cobertura y reparto entre viajes.}
+\begin{align}
+&\sum_{\pi\in\Pi_m}q_{m\pi p}=d_{mp}
+&&\forall m,p, \label{eq:cobertura}\\
+&\sum_{k:\tau\in T_k}\sum_{\theta}u_{k\theta\tau p}=q_{m\pi p}
+&&\forall m,\pi\in\Pi_m,\tau\in T_m^\pi,p. \label{eq:reparto}
+\end{align}
+
+\paragraph{Capacidad por clase y visitas.}
+Como cada viaje sale cargado de su base y solo entrega, basta con que la carga total de cada clase quepa en el vehículo:
+\begin{align}
+&\sum_{\tau\in T_k}u_{k\theta\tau p}\leq Q_{kp}\,e_{k\theta}
+&&\forall k,\theta,p, \label{eq:capacidad}\\
+&u_{k\theta\tau p}\leq d_{mp}\,v_{k\theta\tau}
+&&\forall k,\theta,\tau\in T_k\cap T_m^\pi,p, \label{eq:activacion}\\
+&v_{k\theta\tau}\leq y_{\loc(\tau)k\theta}
+&&\forall k,\theta,\tau\in T_k. \label{eq:visita}
+\end{align}
+
+\paragraph{Viajes cerrados y sucesivos.}
+\begin{align}
+&\sum_{j\in V_k}x_{b_kjk\theta}=e_{k\theta}
+&&\forall k,\theta, \label{eq:salida}\\
+&\sum_{j\in N_k\setminus\{i\}}x_{jik\theta}=\sum_{j\in N_k\setminus\{i\}}x_{ijk\theta}=y_{ik\theta}
+&&\forall k,\theta,i\in V_k, \label{eq:flujo}\\
+&y_{ik\theta}\leq e_{k\theta}
+&&\forall k,\theta,i\in V_k, \label{eq:visita_viaje}\\
+&e_{k,\theta+1}\leq e_{k\theta}
+&&\forall k,\theta<\bar\Theta. \label{eq:orden}
+\end{align}
+La restricción~\eqref{eq:salida} hace salir de la base cada viaje realizado; por~\eqref{eq:flujo}, cada ubicación visitada tiene un predecesor y un sucesor, de modo que el viaje vuelve a la base. Varias entregas en un mismo viaje son posibles siempre que quepan en el vehículo.
+
+\paragraph{Tiempos.}
+\begin{align}
+&A_{jk\theta}\geq S_{k\theta}+t_{b_kj}-\Omega(1-x_{b_kjk\theta})
+&&\forall k,\theta,j\in V_k, \label{eq:tiempo_salida}\\
+&A_{jk\theta}\geq A_{ik\theta}+\sigma_{ik\theta}+t_{ij}-\Omega(1-x_{ijk\theta})
+&&\forall k,\theta,i,j\in V_k,i\neq j, \label{eq:tiempo}\\
+&R_{k\theta}\geq A_{ik\theta}+\sigma_{ik\theta}+t_{ib_k}-\Omega(1-x_{ib_kk\theta})
+&&\forall k,\theta,i\in V_k, \label{eq:regreso}\\
+&S_{k1}\geq\alpha_k,\qquad S_{k,\theta+1}\geq R_{k\theta},\qquad R_{k\theta}\leq\rho_k
+&&\forall k,\theta, \label{eq:sucesivos}\\
+&S_{k\theta}\leq R_{k\theta}\leq S_{k\theta}+t^{\mathrm{hor}}e_{k\theta}
+&&\forall k,\theta. \label{eq:duracion}
+\end{align}
+Como los tiempos de viaje entre ubicaciones distintas son positivos, las restricciones~\eqref{eq:tiempo_salida}--\eqref{eq:regreso} eliminan los subciclos que no pasan por la base. Cuando $\omega_k>0$, la minimización hace que $R_{k\theta}-S_{k\theta}$ sea la duración del viaje. Si $\omega_k=0$, $R_{k\theta}$ es solo una cota; el costo no cambia, pero la variable no debe leerse literalmente. En las pruebas, la duración de cada viaje se calcula a partir de las paradas visitadas.
+
+\paragraph{Sincronización con los servicios.}
+En un primer tramo, el camión debe terminar de descargar en el puerto antes del cierre de carga. En un último tramo, el viaje no puede salir del puerto antes de que la carga esté disponible:
+\begin{align}
+&A_{\loc(\tau)k\theta}+\bar\sigma\leq t^{\mathrm{close}}_{s(\tau)}+\Omega(1-v_{k\theta\tau})
+&&\forall k,\theta,\tau\in T_k\cap T^1, \label{eq:cierre}\\
+&S_{k\theta}\geq t^{\mathrm{arr}}_{s(\tau)}+\eta-\Omega(1-v_{k\theta\tau})
+&&\forall k,\theta,\tau\in T_k\cap T^2. \label{eq:liberacion}
+\end{align}
+Como la carga de un viaje se recoge al salir de la base, el viaje del puerto de destino espera a que esté disponible toda la carga que lleva.
+
+\paragraph{Día de llegada y de salida.}
+Para contar noches basta conocer el día de la llegada al puerto de origen y el día de salida de los viajes de las flotas de puerto:
+\begin{align}
+&\sum_{g\in\mathcal G}z^O_{ik\theta g}=y_{ik\theta},\qquad
+24g-\Omega(1-z^O_{ik\theta g})\leq A_{ik\theta}\leq 24(g+1)+\Omega(1-z^O_{ik\theta g})
+&&\forall k,\theta,i\in V_k\cap L^P,g, \label{eq:dia_origen}\\
+&\sum_{g\in\mathcal G}z^S_{k\theta g}=e_{k\theta},\qquad
+24g-\Omega(1-z^S_{k\theta g})\leq S_{k\theta}\leq 24(g+1)+\Omega(1-z^S_{k\theta g})
+&&\forall k:b_k\in L^F,\theta,g. \label{eq:dia_destino}
+\end{align}
+Los intervalos de dos días consecutivos comparten la medianoche. Un instante exactamente a medianoche puede asignarse a cualquiera de los dos días, y el modelo elige el más barato: una llegada o una salida justo a medianoche no paga esa noche.
+
+\paragraph{Almacenaje en origen y destino.}
+La cantidad de cada tramo, ponderada por su tarifa, se asigna al día elegido:
+\begin{align}
+&\sum_{g\in\mathcal G}\psi_{k\theta\tau g}=\sum_{p\in P}\lambda_p u_{k\theta\tau p}
+&&\forall k,\theta,\tau\in T_k\cap(T^1\cup T^2), \label{eq:psi_reparto}\\
+&\psi_{k\theta\tau g}\leq\bar\Psi z^O_{\loc(\tau)k\theta g}
+&&\forall k,\theta,\tau\in T_k\cap T^1,g, \label{eq:psi_origen}\\
+&\psi_{k\theta\tau g}\leq\bar\Psi z^S_{k\theta g}
+&&\forall k,\theta,\tau\in T_k\cap T^2,g. \label{eq:psi_destino}
+\end{align}
+Así, $\sum_g c_{\tau g}\psi_{k\theta\tau g}$ es el costo de almacenaje del tramo en ese viaje, sin productos de variables. Como el costo por noche $c_{\tau g}$ es un dato para cada día, no hacen falta variables para el número de noches ni para la hora dentro del día.
+
+\paragraph{División por cliente.}
+\begin{align}
+&z^C_{hk}\geq y_{hk\theta}
+&&\forall h\in H,k:h\in V_k,\theta, \label{eq:cliente}\\
+&\sum_{k:h\in V_k}z^C_{hk}\leq B
+&&\forall h\in H. \label{eq:cota}
+\end{align}
+La cota cuenta vehículos distintos: un mismo vehículo que atiende al cliente en dos viajes cuenta una sola vez.
+
+\section{Prueba de la formulación}
+\label{sec:prueba}
+
+La formulación se implementó en Python~3.14.6 con el solucionador libre HiGHS \parencite{huangfu2018highs}, mediante su interfaz \texttt{highspy}~1.15.1, en el script \texttt{modelo\_v5.py} de la carpeta \texttt{modelo}. La instancia base tiene un depósito con un vehículo, un puerto de origen, un puerto de destino con un vehículo propio, tres clientes y un servicio; tiene 264 variables y 369 restricciones. Todos los casos se resuelven en menos de un segundo; con la versión anterior del modelo, algunos casos de tamaño parecido tardaban más de un minuto. En todos los casos con un valor calculado a mano, el modelo coincide con él.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}cP{4.2cm}P{9.6cm}@{}}
+\toprule
+Caso & Situación & Resultado \\
+\midrule
+1 & Instancia base & Un cliente recibe directo desde el depósito y los otros dos por el servicio. El vehículo del puerto de destino entrega a ambos en un mismo viaje, saliendo cuando la carga está disponible (hora 58); la descarga en el puerto de origen termina antes del cierre. Objetivo 267,78, igual al calculado a mano \\
+2 & Cierre de carga con descarga & Con el cierre en la hora 0,3 el camión no llega a tiempo, y con el cierre en la hora 0,6 llega pero no termina de descargar. En ambos casos todo va directo por carretera; objetivo 998,91 \\
+3 & Sin capacidad para la clase frío & Instancia infactible, como se esperaba \\
+4 & Varios viajes & Un vehículo de capacidad 5 atiende dos clientes de 4 y 5 en dos viajes y paga una vez el costo fijo (131,03). Con un solo viaje es infactible; con capacidad 10 los atiende en un mismo viaje (130,96) \\
+5 & Demanda dividida & Un cliente de 8 y vehículos de capacidad 5: con $B=2$, dos vehículos y penalización de 20 (256,06); con $B=1$ y un viaje, infactible; con $B=1$ y dos viajes, un mismo vehículo lo atiende dos veces sin penalización (136,06) \\
+6 & Almacenaje en el puerto de origen & El camión debe volver antes de la hora 30 y el servicio abre el día 2: llega el día 1 y paga una noche ($0{,}5\times6=3$). Sin ese límite llega el día de apertura y la solución cuesta exactamente 3 menos \\
+7 & Almacenaje en el puerto de destino & La flota del puerto solo sale desde la hora 80 (día 3) y la carga está disponible el día 2: paga una noche ($0{,}5\times9=4{,}5$) \\
+8 & Servicios encadenados & La carga llega al puerto intermedio el día 1 y el segundo servicio abre el día 4: el costo de servicios incluye tres noches de almacenaje intermedio ($6\times(1+1+1{,}5)=21$) \\
+9 & Chofer y descarga proporcional & Con $\omega_k=2$ y $\beta=0{,}02$, el viaje dura la ida, la descarga de 10 unidades y la vuelta (0,80~h); objetivo 119,63, igual al calculado a mano \\
+\bottomrule
+\end{tabular}
+\caption{Casos de prueba de la formulación simplificada.}
+\label{tab:casos_prueba}
+\end{table}
+
+\clearpage
+\section{Comparación con OptiMUS-0.3}
+\label{sec:optimus}
+
+OptiMUS-0.3 \parencite{ahmaditeshnizi2024optimus03} es una herramienta que recibe la descripción de un problema de optimización en lenguaje natural y produce una formulación de programación lineal entera mixta y el código para resolverla. Trabaja por etapas: extrae el objetivo y las restricciones del texto, formula cada una en \LaTeX{} definiendo las variables que necesita, genera código para Gurobi, lo ejecuta y lo depura. Por indicación de la tutora, se comparó con ella la versión anterior de la formulación, la vigente antes de las simplificaciones de esta versión. La comparación no se repitió con el modelo simplificado.
+
+\subsection{Condiciones de la comparación}
+
+\begin{itemize}
+  \item \textbf{Entrada.} Se redactó una descripción del problema en inglés, sin mencionar variables ni restricciones de la formulación propia, con envíos entre clientes, vehículos con ubicación inicial propia, rutas abiertas, compartimentos con productos incompatibles y almacenaje sin cobro en el puerto de destino. Se le dio una instancia con dos envíos, un servicio y dos vehículos, cuyo óptimo con la formulación propia de entonces era 316,70.
+  \item \textbf{Modelo de lenguaje.} El artículo evalúa la herramienta con GPT-4o. Aquí se usó el modelo abierto \texttt{openai/gpt-oss-120b} a través de la API de Groq, porque no se dispuso de acceso a la API de OpenAI.
+  \item \textbf{Adaptaciones del código.} Se usó el código público de la herramienta con cambios que no alteran sus instrucciones al modelo: conexión a Groq, recuperación de ejemplos (RAG) desactivada, respuesta automática a las preguntas por teclado, lectura de las respuestas como JSON válido antes de aplicar el analizador original, hasta tres intentos por restricción en lugar de uno, y guardado de las respuestas para poder reanudar. La ejecución se interrumpió por el límite diario de uso después de formular todas las restricciones y antes de guardar ese resultado; el estado se reconstruyó a partir del registro de la herramienta, que contiene cada formulación tal como se generó.
+  \item \textbf{Alcance.} La comparación abarca la formulación: objetivo, variables y restricciones. Las etapas de generación y ejecución de código no se completaron por el límite diario de uso de la cuenta gratuita.
+\end{itemize}
+
+Por estas diferencias, el resultado describe lo que produce OptiMUS-0.3 con este modelo y sin RAG, no su mejor rendimiento posible.
+
+\subsection{Formulación obtenida}
+
+La herramienta extrajo del texto 21 restricciones. Al formularlas añadió 35 restricciones auxiliares y definió 25 variables. El apéndice~\ref{sec:optimus_formulacion} reproduce la formulación completa, tal como la generó la herramienta. La tabla~\ref{tab:optimus} compara, elemento por elemento, lo que recoge cada formulación.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}P{4.2cm}P{4.2cm}P{6.6cm}@{}}
+\toprule
+Elemento & Formulación propia (versión anterior) & OptiMUS-0.3 \\
+\midrule
+Cobertura de la demanda & por plan & sí: cantidad directa más cantidad por servicio \\
+Peso y volumen por compartimento; peso total & sí, en cada parada & sí, con la carga indexada por instante \\
+Tipo de compartimento e incompatibilidad & sí & sí, con una binaria de presencia \\
+Cota $B$ y penalización $\varphi$ & sí & sí \\
+Cierre de carga y liberación en destino & sí & sí \\
+Costo fijo, por kilómetro y del chofer & sí & sí \\
+Descarga proporcional & sí & sí \\
+Entrega anticipada en el puerto & permitida, con almacenaje & prohibida: obliga a cargar dentro de la ventana, lo que contradice el enunciado \\
+Almacenaje por noches & sí & ausente: el costo de almacenaje no aparece en ninguna restricción ni en la función objetivo, aunque el enunciado lo pedía \\
+Ubicación inicial y tramo en vacío & sí & ausente: la ubicación inicial no aparece en ninguna restricción \\
+Estructura de la ruta & conservación de flujo y rutas abiertas & incompleta: hay variables de arco y propagación del tiempo, pero no conservación de flujo \\
+Varias visitas a una ubicación & sí, con una parada por tramo & imposible: una sola hora de llegada por vehículo y ubicación \\
+Recogida antes que entrega & sí & ausente \\
+Balance de carga en la ruta & sí & no lineal: la carga es una función del tiempo acotada por instantes de recogida y entrega que no se definen \\
+Tramos terrestres de un envío por servicio & sí & ausente: la cantidad enviada por un servicio no se vincula con los vehículos que la llevan al puerto ni con los que la recogen \\
+\bottomrule
+\end{tabular}
+\caption{Elementos del problema en la versión anterior de la formulación propia y en la de OptiMUS-0.3.}
+\label{tab:optimus}
+\end{table}
+
+\subsection{Análisis}
+
+La herramienta identifica bien los datos, los componentes del costo y las restricciones locales, es decir, las que se enuncian en una sola frase: capacidades, compatibilidades, cota de división y ventanas de los servicios. En esa parte coincide con la formulación propia.
+
+Falla en la estructura que conecta esas restricciones. No construye rutas válidas, no sigue la carga a lo largo de la ruta, no relaciona los tramos terrestres de un envío con el servicio que utiliza y no cuenta noches de almacenaje. Además, varias de sus expresiones no son lineales o usan símbolos sin definir, y la misma variable aparece escrita de tres formas distintas.
+
+La formulación obtenida no es, por tanto, un modelo resoluble del problema. Una explicación posible es el modo de trabajo de la herramienta, que formula cada restricción por separado: eso funciona cuando las restricciones son independientes, y aquí las más importantes dependen unas de otras a través de la ruta. Para este problema sirve como lista de comprobación de los elementos locales, no como sustituto de la formulación.
+
+\clearpage
+\appendix
+
+\section{Instrucciones dadas a las herramientas de inteligencia artificial}
+\label{sec:prompts}
+
+Se reproducen la instrucción inicial y las instrucciones posteriores que cambiaron el modelo. Las instrucciones originales se escribieron en tono conversacional y a menudo repartidas en varios mensajes, mezcladas con aclaraciones. Aquí se presentan reformuladas en lenguaje formal, una por cada cambio, conservando las decisiones que transmitían, la herramienta y la fecha en que se dieron. No son citas literales. Los textos originales se conservan en el historial de las herramientas. Las instrucciones de aclaración, formato o compilación no se incluyen.
+
+\subsection{Instrucción inicial}
+
+Herramienta: Claude Code. Fecha: 2 de noviembre de 2026.
+
+\begin{quote}
+\small
+Se transcribe la indicación de la tutora para la etapa de conceptualización: definir qué heurística se va a programar, qué tipo de modelo se usará, qué función se minimizará y con qué criterio se explorarán las soluciones. Se propone decidir estos elementos combinando lo más importante de tres artículos ya revisados: Ayar y Yaman (2012), por los servicios programados con ventana de carga, los tiempos de llegada y el almacenaje; Ostermeier et al. (2021), por las variables de producto y compartimento; y Bazelmans et al. (2026), por el ruteo de una flota propia sincronizado con salidas programadas y por su heurística ALNS. Se adjunta un resumen de los tres artículos y se pide una valoración de la propuesta.
+\end{quote}
+
+\subsection{Agregados importantes}
+
+\begin{description}[style=nextline]
+  \item[Combustible y origen de los vehículos (Claude Code, 2 de noviembre).]
+  Incluir el costo de combustible de los vehículos y considerar que cada vehículo puede comenzar en una ubicación propia, no necesariamente en un almacén.
+  \item[Rutas abiertas (Claude Code, 2 de noviembre).]
+  Los vehículos no están obligados a regresar a su ubicación inicial al terminar.
+  \item[Demanda dividida, cota y almacenaje (Claude Code, 2 de noviembre).]
+  Un pedido puede repartirse entre varios vehículos, pero debe evitarse salvo que sea necesario: se busca que un solo vehículo lleve todo lo de un cliente. Como no puede minimizarse todo a la vez, se acordó con la tutora limitar el número de vehículos por cliente mediante una cota (por ejemplo, dos). El almacenaje en los puertos también tiene costo.
+  \item[Sin ventanas de tiempo de clientes (Claude Code, 2 de noviembre).]
+  No considerar ventanas de tiempo de los clientes, que corresponden a la otra variante de la tesis. Las únicas ventanas son las de los servicios de barco, avión o tren, que tienen fecha y hora específicas: si la carga no llega a tiempo, debe pasar la noche en el puerto.
+  \item[Costo fijo y tiempos de servicio (Claude Code, 2 de noviembre).]
+  Cada vehículo utilizado tiene además un costo fijo. Se consideran los tiempos de manipulación en los puertos; para los clientes se valora un tiempo fijo de descarga, que puede añadirse más adelante.
+  \item[Formalización y prueba (Claude Code, 2 de noviembre).]
+  Redactar la formulación formal del modelo y probarla con un ejemplo de dos o tres envíos en el solucionador HiGHS.
+  \item[Varios viajes por vehículo (Claude Code, 4 de noviembre).]
+  A partir del artículo de Fermín Cueto et al. (2021), comprobar si el modelo permite usar un mismo vehículo para varios viajes y añadir una prueba explícita de ese comportamiento.
+  \item[Cota por producto (Claude Code, 4 de noviembre).]
+  Analizar las ventajas y desventajas de definir la cota de vehículos por producto en lugar de por cliente, y probar la alternativa propuesta.
+  \item[Cambios tras la reunión con la tutora (Claude Code, 7 de noviembre).]
+  Actualizar la formulación con tres sugerencias de la tutora: sustituir el costo por hora de operación por un recargo cuando el vehículo está detenido; hacer el tiempo de descarga en los clientes proporcional a la cantidad entregada; y eliminar la cota del número de servicios que pueden encadenarse. Entregar en \LaTeX{} solo la formulación formal (alcance y decisiones de modelado, función objetivo, restricciones y prueba) y, si es posible, probarla en HiGHS.
+  \item[Peso y volumen por compartimento, horizonte semanal y clientes físicos (ChatGPT, 8 de noviembre).]
+  Actualizar la formulación matemática considerando las siguientes decisiones de modelado:
+
+\begin{enumerate}
+    \item Representar la capacidad de cada compartimento de los vehículos mediante dos restricciones independientes: una de peso máximo y otra de volumen máximo. Cada compartimento tiene un tipo determinado y sus capacidades son fijas, es decir, no varían entre viajes.
+    \item Incorporar la compatibilidad entre productos y tipos de compartimentos. Los productos compatibles pueden transportarse simultáneamente en un mismo compartimento, mientras que los incompatibles deben asignarse a compartimentos diferentes.
+    \item Establecer inicialmente un horizonte de planificación de una semana, equivalente a 168 horas, sin imponer una jornada laboral diaria.
+    \item Representar los clientes como ubicaciones físicas que pueden recibir mercancías de distintos vehículos, permitiendo dividir la demanda de un cliente entre varios vehículos.
+\end{enumerate}
+
+Revisar las definiciones de conjuntos, parámetros, variables y restricciones afectadas por estas decisiones, manteniendo la coherencia con el resto de la formulación matemática.
+  \item[Comentarios de la tutora sobre el modelo preliminar (Claude Code, 12 a 14 de noviembre).]
+  Revisar la formulación matemática preliminar teniendo en cuenta las observaciones realizadas por la tutora. En particular, abordar los siguientes aspectos:
+
+\begin{enumerate}
+    \item Definir formalmente qué se entiende por un servicio de transporte, precisando sus características y las condiciones asociadas a su utilización.
+    \item Unificar la notación matemática para mantener la coherencia entre los conjuntos, parámetros, variables de decisión, función objetivo y restricciones.
+    \item Incorporar el costo asociado al tiempo de trabajo del chofer, calculado en función de la duración de la ruta realizada por cada vehículo.
+    \item Asumir que los servicios de transporte de terceros disponen de capacidad suficiente para atender las mercancías que se les asignen, sin introducir restricciones de capacidad para dichos servicios.
+\end{enumerate}
+
+Además, actualizar el tratamiento de los costos temporales de los vehículos propios. Tras analizar las alternativas con la tutora, sustituir el recargo específico por mantener el vehículo inactivo con mercancía pendiente de entrega por un costo horario del chofer asociado al tiempo de utilización del vehículo durante la ruta.
+  \item[Simplificación indicada por la tutora (Claude Code, 22 de noviembre).]
+  La tutora consideró el modelo demasiado complicado y con más variables de las necesarias. Indicó que cada región tiene un depósito común del que salen las demandas hacia clientes finales, que cada puerto de destino tiene su propia flota, que los vehículos salen y vuelven a su base, y que los productos se agregan en las clases de compartimento. Se pidió reformular el modelo con esa estructura, conservando los varios viajes por vehículo y la posibilidad de entregar a varios clientes en un mismo viaje, e implementarlo y probarlo en HiGHS.
+\end{description}
+
+\clearpage
+\section{Formulación generada por OptiMUS-0.3}
+\label{sec:optimus_formulacion}
+
+Se reproduce la formulación que produjo OptiMUS-0.3 para la versión anterior del problema, en las condiciones descritas en la sección~\ref{sec:optimus}. Los textos están en inglés y las fórmulas se muestran sin corregir, con los mismos errores, nombres y notación que generó la herramienta. Las fórmulas que no compilan como \LaTeX{} se muestran como texto literal. Las restricciones marcadas como \emph{auxiliary constraint} son las que la herramienta añadió al formular la restricción principal anterior.
+
+{\small
+\input{optimus_formulacion}
+}
+
+\printbibliography[title={Referencias}]
+
+\end{document}
