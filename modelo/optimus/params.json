@@ -1,0 +1,500 @@
+{
+  "Horizon": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Length of the planning period in hours",
+    "value": 168.0
+  },
+  "NumLocations": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of locations",
+    "value": 8
+  },
+  "Distance": {
+    "shape": "[NumLocations, NumLocations]",
+    "type": "float",
+    "definition": "Road distance in km between locations",
+    "value": [
+      [
+        0.0,
+        880.511215,
+        16.278821,
+        23.345235,
+        18.027756,
+        875.057141,
+        885.00226,
+        865.231183
+      ],
+      [
+        880.511215,
+        0.0,
+        877.111737,
+        857.674181,
+        865.231183,
+        20.615528,
+        32.388269,
+        18.027756
+      ],
+      [
+        16.278821,
+        877.111737,
+        0.0,
+        28.284271,
+        13.416408,
+        872.020642,
+        882.183654,
+        862.009281
+      ],
+      [
+        23.345235,
+        857.674181,
+        28.284271,
+        0.0,
+        16.124515,
+        852.115016,
+        862.00232,
+        842.341973
+      ],
+      [
+        18.027756,
+        865.231183,
+        13.416408,
+        16.124515,
+        0.0,
+        860.0,
+        870.082755,
+        850.058821
+      ],
+      [
+        875.057141,
+        20.615528,
+        872.020642,
+        852.115016,
+        860.0,
+        0.0,
+        15.620499,
+        14.142136
+      ],
+      [
+        885.00226,
+        32.388269,
+        882.183654,
+        862.00232,
+        870.082755,
+        15.620499,
+        0.0,
+        29.732137
+      ],
+      [
+        865.231183,
+        18.027756,
+        862.009281,
+        842.341973,
+        850.058821,
+        14.142136,
+        29.732137,
+        0.0
+      ]
+    ]
+  },
+  "TravelTime": {
+    "shape": "[NumLocations, NumLocations]",
+    "type": "float",
+    "definition": "Driving time in hours between locations",
+    "value": [
+      [
+        0.0,
+        14.675187,
+        0.271314,
+        0.389087,
+        0.300463,
+        14.584286,
+        14.750038,
+        14.42052
+      ],
+      [
+        14.675187,
+        0.0,
+        14.618529,
+        14.29457,
+        14.42052,
+        0.343592,
+        0.539804,
+        0.300463
+      ],
+      [
+        0.271314,
+        14.618529,
+        0.0,
+        0.471405,
+        0.223607,
+        14.533677,
+        14.703061,
+        14.366821
+      ],
+      [
+        0.389087,
+        14.29457,
+        0.471405,
+        0.0,
+        0.268742,
+        14.201917,
+        14.366705,
+        14.039033
+      ],
+      [
+        0.300463,
+        14.42052,
+        0.223607,
+        0.268742,
+        0.0,
+        14.333333,
+        14.501379,
+        14.167647
+      ],
+      [
+        14.584286,
+        0.343592,
+        14.533677,
+        14.201917,
+        14.333333,
+        0.0,
+        0.260342,
+        0.235702
+      ],
+      [
+        14.750038,
+        0.539804,
+        14.703061,
+        14.366705,
+        14.501379,
+        0.260342,
+        0.0,
+        0.495536
+      ],
+      [
+        14.42052,
+        0.300463,
+        14.366821,
+        14.039033,
+        14.167647,
+        0.235702,
+        0.495536,
+        0.0
+      ]
+    ]
+  },
+  "NumProducts": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of products",
+    "value": 2
+  },
+  "UnitWeight": {
+    "shape": "[NumProducts]",
+    "type": "float",
+    "definition": "Weight of one unit of each product",
+    "value": [
+      1.0,
+      1.0
+    ]
+  },
+  "UnitVolume": {
+    "shape": "[NumProducts]",
+    "type": "float",
+    "definition": "Volume of one unit of each product",
+    "value": [
+      1.0,
+      1.0
+    ]
+  },
+  "StorageCost": {
+    "shape": "[NumProducts]",
+    "type": "float",
+    "definition": "Storage cost per unit and night of each product",
+    "value": [
+      0.5,
+      0.5
+    ]
+  },
+  "NumCompTypes": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of compartment types",
+    "value": 2
+  },
+  "ProductAllowedInType": {
+    "shape": "[NumProducts, NumCompTypes]",
+    "type": "binary",
+    "definition": "1 if the product may be loaded in a compartment of that type",
+    "value": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  "ProductsCompatible": {
+    "shape": "[NumProducts, NumProducts]",
+    "type": "binary",
+    "definition": "1 if the two products may share a compartment",
+    "value": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  "NumShipments": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of shipments",
+    "value": 2
+  },
+  "ShipmentOrigin": {
+    "shape": "[NumShipments]",
+    "type": "int",
+    "definition": "Location index of the origin customer of each shipment",
+    "value": [
+      2,
+      3
+    ]
+  },
+  "ShipmentDestination": {
+    "shape": "[NumShipments]",
+    "type": "int",
+    "definition": "Location index of the destination customer of each shipment",
+    "value": [
+      6,
+      7
+    ]
+  },
+  "Demand": {
+    "shape": "[NumShipments, NumProducts]",
+    "type": "float",
+    "definition": "Units of each product in each shipment",
+    "value": [
+      [
+        10,
+        0
+      ],
+      [
+        0,
+        5
+      ]
+    ]
+  },
+  "NumServices": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of scheduled services",
+    "value": 1
+  },
+  "ServiceOriginPort": {
+    "shape": "[NumServices]",
+    "type": "int",
+    "definition": "Location index of the origin port of each service",
+    "value": [
+      4
+    ]
+  },
+  "ServiceDestPort": {
+    "shape": "[NumServices]",
+    "type": "int",
+    "definition": "Location index of the destination port of each service",
+    "value": [
+      5
+    ]
+  },
+  "LoadOpen": {
+    "shape": "[NumServices]",
+    "type": "float",
+    "definition": "Opening time of the loading window of each service",
+    "value": [
+      36
+    ]
+  },
+  "LoadClose": {
+    "shape": "[NumServices]",
+    "type": "float",
+    "definition": "Closing time of the loading window of each service",
+    "value": [
+      40
+    ]
+  },
+  "ServiceArrival": {
+    "shape": "[NumServices]",
+    "type": "float",
+    "definition": "Arrival time of each service at its destination port",
+    "value": [
+      57
+    ]
+  },
+  "ServiceFare": {
+    "shape": "[NumServices, NumProducts]",
+    "type": "float",
+    "definition": "Fare per unit of each product on each service",
+    "value": [
+      [
+        2.0,
+        6.0
+      ]
+    ]
+  },
+  "HandlingTime": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Port handling time after a service arrives",
+    "value": 1.0
+  },
+  "NumVehicles": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of trucks",
+    "value": 2
+  },
+  "VehicleStart": {
+    "shape": "[NumVehicles]",
+    "type": "int",
+    "definition": "Location index where each truck starts",
+    "value": [
+      0,
+      1
+    ]
+  },
+  "VehicleAvailable": {
+    "shape": "[NumVehicles]",
+    "type": "float",
+    "definition": "Earliest departure time of each truck",
+    "value": [
+      8,
+      8
+    ]
+  },
+  "FixedCost": {
+    "shape": "[NumVehicles]",
+    "type": "float",
+    "definition": "Fixed cost of using each truck",
+    "value": [
+      100.0,
+      100.0
+    ]
+  },
+  "CostPerKm": {
+    "shape": "[NumVehicles]",
+    "type": "float",
+    "definition": "Cost per km of each truck",
+    "value": [
+      0.5,
+      0.5
+    ]
+  },
+  "CostPerHour": {
+    "shape": "[NumVehicles]",
+    "type": "float",
+    "definition": "Driver cost per hour of route duration of each truck",
+    "value": [
+      1.0,
+      1.0
+    ]
+  },
+  "VehicleMaxWeight": {
+    "shape": "[NumVehicles]",
+    "type": "float",
+    "definition": "Maximum total weight on each truck",
+    "value": [
+      30,
+      30
+    ]
+  },
+  "NumCompartments": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Number of compartments per truck",
+    "value": 2
+  },
+  "CompWeightCap": {
+    "shape": "[NumVehicles, NumCompartments]",
+    "type": "float",
+    "definition": "Maximum weight of each compartment",
+    "value": [
+      [
+        20,
+        10
+      ],
+      [
+        20,
+        10
+      ]
+    ]
+  },
+  "CompVolumeCap": {
+    "shape": "[NumVehicles, NumCompartments]",
+    "type": "float",
+    "definition": "Maximum volume of each compartment",
+    "value": [
+      [
+        20,
+        10
+      ],
+      [
+        20,
+        10
+      ]
+    ]
+  },
+  "CompType": {
+    "shape": "[NumVehicles, NumCompartments]",
+    "type": "int",
+    "definition": "Type index of each compartment",
+    "value": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  "MaxVehiclesPerCustomer": {
+    "shape": "[]",
+    "type": "int",
+    "definition": "Maximum number of different trucks visiting a customer",
+    "value": 2
+  },
+  "SplitPenalty": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Penalty per additional truck visiting a customer",
+    "value": 20.0
+  },
+  "CustomerPickupTime": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Service time of a pick-up at a customer",
+    "value": 0.01
+  },
+  "PortServiceTime": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Service time of a stop at a port",
+    "value": 0.5
+  },
+  "UnloadRate": {
+    "shape": "[]",
+    "type": "float",
+    "definition": "Unloading hours per unit delivered at the destination customer",
+    "value": 0.0
+  }
+}

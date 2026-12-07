@@ -1,0 +1,312 @@
+{
+    "description": "A company must transport a set of shipments with its own heterogeneous fleet of trucks, optionally using scheduled transport services (ship, train or plane departures) operated by third parties. The goal is to decide the route and timetable of every truck and how every shipment travels, at minimum total cost. Time is continuous and measured in hours from the start of a planning period of Horizon hours. Every operation must finish within the planning period.\n\nLocations. There are NumLocations locations (customers, ports and truck starting positions). Distance[i][j] is the road distance in km and TravelTime[i][j] the driving time in hours between locations i and j.\n\nProducts. There are NumProducts products. One unit of product p weighs UnitWeight[p] and occupies UnitVolume[p].\n\nShipments. There are NumShipments shipments. Shipment m must move Demand[m][p] units of each product p from the customer at location ShipmentOrigin[m] to the customer at location ShipmentDestination[m]. All the demand must be delivered.\n\nScheduled services. There are NumServices services. Service s departs from the port at location ServiceOriginPort[s] and arrives at the port at location ServiceDestPort[s]. Cargo can be handed over at the origin port only up to the loading close time LoadClose[s]. The loading window opens at LoadOpen[s]. The cargo becomes available for pick-up at the destination port at time ServiceArrival[s] plus HandlingTime. Using service s costs ServiceFare[s][p] per unit of product p. Services have unlimited capacity and their timetable is fixed data. Each shipment travels either directly by truck from its origin customer to its destination customer, or by truck from the origin customer to the origin port of a service, then on that service, then by truck from the destination port of the service to the destination customer. The quantity of a shipment may be divided between these alternatives.\n\nStorage. Cargo delivered to the origin port of a service before the day on which its loading window opens pays storage: StorageCost[p] per unit of product p for every midnight between its arrival at the port and the opening of the loading window (a day has 24 hours, day 0 starts at time 0). Cargo that arrives on the same day the window opens pays nothing. No storage is paid at the destination port.\n\nTrucks. There are NumVehicles trucks. Truck k starts empty at location VehicleStart[k] and cannot leave before time VehicleAvailable[k]. Routes are open: a truck ends where it finishes its last task and does not return to its start. A truck may perform several pick-ups and deliveries, in any order that respects that every load is picked up before it is delivered by the same truck, and it may be emptied and continue with other tasks. A truck that is not used stays at its starting location at no cost.\n\nTruck costs. A used truck pays a fixed cost FixedCost[k] once, CostPerKm[k] per km driven (including the empty drive to its first pick-up) and CostPerHour[k] per hour of route duration (driver cost). The route duration runs from the moment the truck leaves its starting location until it finishes its last stop, and includes driving, service and waiting time. The truck may delay its departure to avoid paid waiting.\n\nService times at stops. A pick-up at a customer takes CustomerPickupTime hours. A drop-off or pick-up at a port takes PortServiceTime hours. A delivery at the destination customer takes UnloadRate hours per unit delivered.\n\nCompartments. Truck k has NumCompartments compartments. Compartment c of truck k has a maximum weight CompWeightCap[k][c], a maximum volume CompVolumeCap[k][c] and a type CompType[k][c] (an index among NumCompTypes compartment types, for example 0 = dry and 1 = refrigerated). Product p may only be loaded in compartments whose type r satisfies ProductAllowedInType[p][r] = 1. Two products p and q with ProductsCompatible[p][q] = 0 may travel in the same truck but never in the same compartment at the same time. The quantity of a product carried by a truck may be spread over several compartments. At every moment the load of each compartment must respect both its weight and its volume limits, and the total weight on truck k must not exceed VehicleMaxWeight[k].\n\nSplit deliveries. The demand of a shipment may be divided among several trucks, but this should be avoided. Each customer location may be visited by at most MaxVehiclesPerCustomer different trucks, and every truck beyond the first that visits a customer costs SplitPenalty.\n\nSynchronisation. A truck that brings cargo to the origin port of a service must arrive there no later than the loading close time of that service. A truck that collects cargo at the destination port of a service cannot start loading before the cargo is available there.\n\nObjective. Minimise the sum of truck fixed costs, distance costs, driver costs, service fares, storage costs and split penalties.\n",
+    "parameters": {
+        "Horizon": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Length of the planning period in hours"
+        },
+        "NumLocations": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of locations"
+        },
+        "Distance": {
+            "shape": "[NumLocations, NumLocations]",
+            "type": "float",
+            "definition": "Road distance in km between locations"
+        },
+        "TravelTime": {
+            "shape": "[NumLocations, NumLocations]",
+            "type": "float",
+            "definition": "Driving time in hours between locations"
+        },
+        "NumProducts": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of products"
+        },
+        "UnitWeight": {
+            "shape": "[NumProducts]",
+            "type": "float",
+            "definition": "Weight of one unit of each product"
+        },
+        "UnitVolume": {
+            "shape": "[NumProducts]",
+            "type": "float",
+            "definition": "Volume of one unit of each product"
+        },
+        "StorageCost": {
+            "shape": "[NumProducts]",
+            "type": "float",
+            "definition": "Storage cost per unit and night of each product"
+        },
+        "NumCompTypes": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of compartment types"
+        },
+        "ProductAllowedInType": {
+            "shape": "[NumProducts, NumCompTypes]",
+            "type": "binary",
+            "definition": "1 if the product may be loaded in a compartment of that type"
+        },
+        "ProductsCompatible": {
+            "shape": "[NumProducts, NumProducts]",
+            "type": "binary",
+            "definition": "1 if the two products may share a compartment"
+        },
+        "NumShipments": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of shipments"
+        },
+        "ShipmentOrigin": {
+            "shape": "[NumShipments]",
+            "type": "int",
+            "definition": "Location index of the origin customer of each shipment"
+        },
+        "ShipmentDestination": {
+            "shape": "[NumShipments]",
+            "type": "int",
+            "definition": "Location index of the destination customer of each shipment"
+        },
+        "Demand": {
+            "shape": "[NumShipments, NumProducts]",
+            "type": "float",
+            "definition": "Units of each product in each shipment"
+        },
+        "NumServices": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of scheduled services"
+        },
+        "ServiceOriginPort": {
+            "shape": "[NumServices]",
+            "type": "int",
+            "definition": "Location index of the origin port of each service"
+        },
+        "ServiceDestPort": {
+            "shape": "[NumServices]",
+            "type": "int",
+            "definition": "Location index of the destination port of each service"
+        },
+        "LoadOpen": {
+            "shape": "[NumServices]",
+            "type": "float",
+            "definition": "Opening time of the loading window of each service"
+        },
+        "LoadClose": {
+            "shape": "[NumServices]",
+            "type": "float",
+            "definition": "Closing time of the loading window of each service"
+        },
+        "ServiceArrival": {
+            "shape": "[NumServices]",
+            "type": "float",
+            "definition": "Arrival time of each service at its destination port"
+        },
+        "ServiceFare": {
+            "shape": "[NumServices, NumProducts]",
+            "type": "float",
+            "definition": "Fare per unit of each product on each service"
+        },
+        "HandlingTime": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Port handling time after a service arrives"
+        },
+        "NumVehicles": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of trucks"
+        },
+        "VehicleStart": {
+            "shape": "[NumVehicles]",
+            "type": "int",
+            "definition": "Location index where each truck starts"
+        },
+        "VehicleAvailable": {
+            "shape": "[NumVehicles]",
+            "type": "float",
+            "definition": "Earliest departure time of each truck"
+        },
+        "FixedCost": {
+            "shape": "[NumVehicles]",
+            "type": "float",
+            "definition": "Fixed cost of using each truck"
+        },
+        "CostPerKm": {
+            "shape": "[NumVehicles]",
+            "type": "float",
+            "definition": "Cost per km of each truck"
+        },
+        "CostPerHour": {
+            "shape": "[NumVehicles]",
+            "type": "float",
+            "definition": "Driver cost per hour of route duration of each truck"
+        },
+        "VehicleMaxWeight": {
+            "shape": "[NumVehicles]",
+            "type": "float",
+            "definition": "Maximum total weight on each truck"
+        },
+        "NumCompartments": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Number of compartments per truck"
+        },
+        "CompWeightCap": {
+            "shape": "[NumVehicles, NumCompartments]",
+            "type": "float",
+            "definition": "Maximum weight of each compartment"
+        },
+        "CompVolumeCap": {
+            "shape": "[NumVehicles, NumCompartments]",
+            "type": "float",
+            "definition": "Maximum volume of each compartment"
+        },
+        "CompType": {
+            "shape": "[NumVehicles, NumCompartments]",
+            "type": "int",
+            "definition": "Type index of each compartment"
+        },
+        "MaxVehiclesPerCustomer": {
+            "shape": "[]",
+            "type": "int",
+            "definition": "Maximum number of different trucks visiting a customer"
+        },
+        "SplitPenalty": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Penalty per additional truck visiting a customer"
+        },
+        "CustomerPickupTime": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Service time of a pick-up at a customer"
+        },
+        "PortServiceTime": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Service time of a stop at a port"
+        },
+        "UnloadRate": {
+            "shape": "[]",
+            "type": "float",
+            "definition": "Unloading hours per unit delivered at the destination customer"
+        }
+    },
+    "objective": {
+        "description": "Minimize the total cost, i.e., the sum of truck fixed costs, distance (per\u2011km) costs, driver (per\u2011hour) costs, service fares, storage costs, and split\u2011penalty costs.",
+        "formulation": null,
+        "code": null
+    },
+    "constraints": [
+        {
+            "description": "For every shipment m and product p, the sum of the quantities delivered directly by trucks plus the quantities shipped via any scheduled service s must equal the total demand Demand[m][p].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "All decision variables representing quantities of product p shipped (whether directly or via a service) must be non\u2011negative.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "For each truck k, at any moment the total weight of all products loaded on the truck cannot exceed VehicleMaxWeight[k].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "For each truck k and each of its compartments c, the total weight of the products placed in compartment c at any time cannot exceed CompWeightCap[k][c].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "For each truck k and each compartment c, the total volume of the products placed in compartment c at any time cannot exceed CompVolumeCap[k][c].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "A product p may be assigned to compartment c of truck k only if the compartment type is allowed, i.e. ProductAllowedInType[p][CompType[k][c]] = 1.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "If two different products p and q are loaded together in the same compartment c of a truck at the same time, then they must be compatible, i.e. ProductsCompatible[p][q] = 1.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "For each customer location i, the number of distinct trucks that visit i (either to pick up or to deliver) cannot exceed MaxVehiclesPerCustomer.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "If more than one truck visits a customer location, each additional truck beyond the first incurs a penalty; the total split\u2011penalty cost for location i must be at least (NumberOfVisitingTrucks[i]\u202f\u2212\u202f1)\u202f\u00d7\u202fSplitPenalty.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "The start time of a truck\u2019s route must be no earlier than VehicleAvailable[k] and the finish time of its last activity must be \u2264 Horizon.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "Travel between any two successive visited locations i and j by truck k must consume at least TravelTime[i][j] hours, and the distance traveled adds Distance[i][j] km to the route length.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "Whenever a truck performs an operation at a location, a service time is added: CustomerPickupTime for customer pickups, PortServiceTime for any port operation.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "When a truck delivers product p to its final customer location, an unloading time of UnloadRate\u202f\u00d7\u202fquantity_delivered(p) hours must be added.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "If a truck delivers cargo to the origin port of service s, it must arrive at that port no later than the loading close time LoadClose[s].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "Loading onto service s may only occur during the loading window [LoadOpen[s],\u202fLoadClose[s]]; if a truck arrives earlier it may wait but cannot start loading after LoadClose[s].",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "Cargo placed on service s becomes available for pickup at the destination port only after time ServiceArrival[s]\u202f+\u202fHandlingTime.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "A truck that picks up cargo from the destination port of service s cannot start its loading operation before the availability time ServiceArrival[s]\u202f+\u202fHandlingTime.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "For each shipment portion that is routed through a service s, the quantity assigned to that service is charged at ServiceFare[s][p] per unit of product p.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "If a truck is used (i.e., performs any activity), its fixed cost FixedCost[k] is incurred; otherwise no fixed cost is charged.",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "The total driver cost for a used truck k equals CostPerHour[k] multiplied by the total route duration (including travel, service, waiting, and loading/unloading times).",
+            "formulation": null,
+            "code": null
+        },
+        {
+            "description": "The total distance cost for a used truck k equals CostPerKm[k] multiplied by the total kilometres driven (including empty travel to the first pick\u2011up).",
+            "formulation": null,
+            "code": null
+        }
+    ]
+}
